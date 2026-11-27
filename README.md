@@ -80,4 +80,11 @@ Bu proje modüler bir prototip olarak geliştirilmiştir. Farklı bileşenleri �
    uvicorn api:app --reload
    ```
 
-*(Not: Docker entegrasyonu henüz tam olarak tamamlanmamış olup, konteyner yapılandırması gelecek aşamada `docker-compose` ile birleştirilecektir.)*
+### Docker Compose
+
+```sh
+docker compose up --build --wait
+curl --fail http://localhost:8000/stats
+```
+
+Compose, PostgreSQL hazır olduğunda `security_logs` tablosunu oluşturur ve ardından API'yi başlatır. İlk çalıştırmada `/stats` ve `/alarms` boş liste döndürür. Örnek logları yüklemek için `04_full_stack_production.ipynb` notebook'u kullanılabilir.

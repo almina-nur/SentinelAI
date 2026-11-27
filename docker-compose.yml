@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   api:
     build: .
@@ -7,6 +5,17 @@ services:
       - "8000:8000"
     environment:
       - DATABASE_URL=postgresql://sentinel:sentinel123@postgres:5432/sentinel_db
+    depends_on:
+      init-db:
+        condition: service_completed_successfully
+
+  init-db:
+    image: postgres:15
+    environment:
+      PGPASSWORD: sentinel123
+    volumes:
+      - ./sql/init.sql:/init.sql:ro
+    command: ["psql", "-h", "postgres", "-U", "sentinel", "-d", "sentinel_db", "-v", "ON_ERROR_STOP=1", "-f", "/init.sql"]
     depends_on:
       postgres:
         condition: service_healthy
@@ -18,7 +27,7 @@ services:
       - POSTGRES_PASSWORD=sentinel123
       - POSTGRES_DB=sentinel_db
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
       interval: 5s
       timeout: 5s
       retries: 10

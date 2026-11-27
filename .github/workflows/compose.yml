@@ -1,0 +1,40 @@
+name: Docker Compose smoke test
+
+on: [push, pull_request, workflow_dispatch]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build and start services
+        run: |
+          docker compose config --quiet
+          docker compose up --build --wait --wait-timeout 90
+
+      - name: Check the API and its database queries
+        run: |
+          curl --fail --silent --show-error http://127.0.0.1:8000/ \
+            | python3 -c 'import json, sys; assert json.load(sys.stdin)["status"] == "ok"'
+          curl --fail --silent --show-error http://127.0.0.1:8000/stats \
+            | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          docker compose exec -T postgres psql -U sentinel -d sentinel_db -v ON_ERROR_STOP=1 <<'SQL'
+          INSERT INTO security_logs (timestamp, ip, "user", threat_type, mitre_id, reason)
+          VALUES ('2025-01-01 00:00:00', '192.0.2.1', 'smoke-test', 'Test alarm', NULL, 'test record');
+          SQL
+          curl --fail --silent --show-error http://127.0.0.1:8000/stats \
+            | python3 -c 'import json, sys; assert json.load(sys.stdin) == [{"threat_type": "Test alarm", "count": 1}]'
+          curl --fail --silent --show-error 'http://127.0.0.1:8000/alarms?limit=1' \
+            | python3 -c 'import json, sys; row, = json.load(sys.stdin); assert row["kullanici"] == "smoke-test" and row["threat_type"] == "Test alarm"'
+
+      - name: Show logs on failure
+        if: failure()
+        run: docker compose logs --no-color
+
+      - name: Stop services
+        if: always()
+        run: docker compose down --volumes

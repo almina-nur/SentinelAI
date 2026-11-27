@@ -8,7 +8,8 @@ services:
     environment:
       - DATABASE_URL=postgresql://sentinel:sentinel123@postgres:5432/sentinel_db
     depends_on:
-      - postgres
+      postgres:
+        condition: service_healthy
 
   postgres:
     image: postgres:15
@@ -16,6 +17,11 @@ services:
       - POSTGRES_USER=sentinel
       - POSTGRES_PASSWORD=sentinel123
       - POSTGRES_DB=sentinel_db
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
     ports:
       - "5432:5432"
     volumes:

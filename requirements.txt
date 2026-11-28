@@ -1,5 +1,5 @@
 -r requirements-api.txt
-streamlit==1.32.2
+-r requirements-dashboard.txt
 torch==2.2.1
 scikit-learn==1.4.1.post1
 transformers==4.38.2

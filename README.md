@@ -60,7 +60,7 @@ SentinelAI/
 ### Panel
 
 ```sh
-python -m pip install streamlit==1.32.2 pandas==2.2.1
+python -m pip install -r requirements-dashboard.txt
 streamlit run app.py
 ```
 

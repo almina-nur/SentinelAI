@@ -5,6 +5,7 @@ services:
       - "127.0.0.1:8000:8000"
     environment:
       POSTGRES_HOST: postgres
+      SENTINEL_API_KEY: ${SENTINEL_API_KEY:-}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:
       init-db:

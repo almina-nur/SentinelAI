@@ -2,9 +2,10 @@ services:
   api:
     build: .
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     environment:
-      - DATABASE_URL=postgresql://sentinel:sentinel123@postgres:5432/sentinel_db
+      POSTGRES_HOST: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     depends_on:
       init-db:
         condition: service_completed_successfully
@@ -12,7 +13,7 @@ services:
   init-db:
     image: postgres:15
     environment:
-      PGPASSWORD: sentinel123
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
     volumes:
       - ./sql/init.sql:/init.sql:ro
     command: ["psql", "-h", "postgres", "-U", "sentinel", "-d", "sentinel_db", "-v", "ON_ERROR_STOP=1", "-f", "/init.sql"]
@@ -24,7 +25,7 @@ services:
     image: postgres:15
     environment:
       - POSTGRES_USER=sentinel
-      - POSTGRES_PASSWORD=sentinel123
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
       - POSTGRES_DB=sentinel_db
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
@@ -32,7 +33,7 @@ services:
       timeout: 5s
       retries: 10
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
 

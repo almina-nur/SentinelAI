@@ -1,3 +1,5 @@
+import os
+from pathlib import Path
 
 import streamlit as st
 import pandas as pd
@@ -11,18 +13,38 @@ st.markdown("### SOC Analist Dashboard (Prototip)")
 
 # Veriyi yükle
 @st.cache_data
-def load_data():
-    BASE = "/content/drive/MyDrive/SentinelAI"
-    return pd.read_parquet(f"{BASE}/data/processed/logs_classified.parquet")
+def load_data(path: Path, modified_at_ns: int):
+    if path.suffix.lower() == ".parquet":
+        return pd.read_parquet(path)
+    if path.suffix.lower() == ".csv":
+        return pd.read_csv(path)
+    raise ValueError("CSV veya Parquet dosyası seçin.")
 
-df = load_data()
+
+sample = Path(__file__).resolve().parent / "examples" / "classified_logs.csv"
+path = Path(os.getenv("SENTINEL_LOGS_PATH", str(sample))).expanduser()
+try:
+    df = load_data(path, path.stat().st_mtime_ns)
+except (OSError, ValueError) as error:
+    st.error(f"Log dosyası okunamadı. SENTINEL_LOGS_PATH ayarını kontrol edin. ({type(error).__name__})")
+    st.stop()
+
+required = {"threat_type", "ip", "timestamp", "user", "attempts", "mitre_id", "reason"}
+missing = required - set(df.columns)
+if missing:
+    st.error("Log dosyasında şu sütunlar eksik: " + ", ".join(sorted(missing)))
+    st.stop()
+
+if path == sample:
+    st.caption("Panel kurgusal örnek kayıtları gösteriyor.")
 
 # Sidebar (Yan Menü)
 st.sidebar.header("Filtreler")
+threat_types = sorted(df["threat_type"].dropna().unique())
 threat_filter = st.sidebar.multiselect(
     "Tehdit Tipi Seçin:",
-    options=df["threat_type"].unique(),
-    default=["Brute Force", "Unknown Anomaly"]
+    options=threat_types,
+    default=[name for name in threat_types if name != "Normal"],
 )
 
 # Filtrelenmiş veri
@@ -33,7 +55,7 @@ col1, col2, col3, col4 = st.columns(4)
 col1.metric("Toplam Log", len(df))
 col2.metric("Tespit Edilen Anomali", len(df[df["threat_type"] != "Normal"]))
 col3.metric("Kritik Alarmlar (Brute Force)", len(df[df["threat_type"] == "Brute Force"]))
-col4.metric("Yanlış Pozitif Oranı", "0.6%")
+col4.metric("Filtrelenen kayıt", len(filtered_df))
 
 st.divider()
 

@@ -1,0 +1,4 @@
+timestamp,ip,user,attempts,threat_type,mitre_id,reason
+2026-01-05T09:00:00,192.0.2.10,demo-user,1,Normal,,Sample successful sign-in
+2026-01-05T09:01:00,192.0.2.20,demo-user,6,Brute Force,T1110,Sample repeated failed sign-ins
+2026-01-05T09:02:00,192.0.2.30,demo-admin,2,Unknown Anomaly,,Sample unusual sign-in pattern

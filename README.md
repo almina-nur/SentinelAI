@@ -57,34 +57,26 @@ SentinelAI/
 
 ## Kurulum ve Çalıştırma
 
-Bu proje modüler bir prototip olarak geliştirilmiştir. Farklı bileşenleri çalıştırmak için:
+### Panel
 
-1. Depoyu klonlayın:
-   ```bash
-   git clone https://github.com/almina-nur/SentinelAI.git
-   cd SentinelAI
-   ```
+```sh
+python -m pip install -r requirements-dashboard.txt
+streamlit run app.py
+```
 
-2. Gerekli kütüphaneleri yükleyin:
-   ```bash
-   pip install -r requirements.txt
-   ```
+Panel ilk açılışta [kurgusal örnek kayıtları](examples/classified_logs.csv) gösterir. Kendi sınıflandırılmış CSV veya Parquet dosyan için `SENTINEL_LOGS_PATH` ortam değişkenini ayarla. Gerekli sütunlar örnek CSV'de görülebilir. Model performansı yukarıda deney sonuçları olarak raporlanır. Panel metrikleri açık olan kayıtları sayar.
 
-3. **Dashboard'u başlatmak için:**
-   ```bash
-   streamlit run app.py
-   ```
+### FastAPI ve PostgreSQL
 
-4. **FastAPI Backend'i başlatmak için (PostgreSQL gerektirir):**
-   ```bash
-   uvicorn api:app --reload
-   ```
-
-### Docker Compose
+`.env.example` dosyasını `.env` olarak kopyala ve `POSTGRES_PASSWORD` için kendine ait bir değer gir.
 
 ```sh
 docker compose up --build --wait
 curl --fail http://localhost:8000/stats
 ```
 
-Compose, PostgreSQL hazır olduğunda `security_logs` tablosunu oluşturur ve ardından API'yi başlatır. İlk çalıştırmada `/stats` ve `/alarms` boş liste döndürür. Örnek logları yüklemek için `04_full_stack_production.ipynb` notebook'u kullanılabilir.
+Compose, API başlamadan önce `security_logs` tablosunu oluşturur. Başlangıçta API'deki `/stats` ve `/alarms` boş liste döndürür. Paneldeki örnek CSV, API veritabanından bağımsızdır. API'yi doğrudan çalıştırmak için erişilebilir bir PostgreSQL veritabanı, hazırlanmış tablo ve `DATABASE_URL` veya PostgreSQL ortam ayarları gerekir.
+
+Mevcut PostgreSQL biriminde parola ilk kurulumdan kalır. Yeni bir parolaya geçiyorsan mevcut veritabanında kullanıcı parolasını da değiştir.
+
+[Notebook'lar](notebooks/) tarihi Colab deneylerini içerir. Yerel servisler için bu sayfadaki komutları kullan.

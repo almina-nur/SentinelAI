@@ -11,8 +11,20 @@ jobs:
     timeout-minutes: 20
     env:
       POSTGRES_PASSWORD: local-ci-only-example
+      SENTINEL_API_KEY: local-ci-read-key
     steps:
       - uses: actions/checkout@v4
+      - name: Prepare a legacy database with an existing record
+        run: |
+          docker compose up -d --wait postgres
+          docker compose exec -T postgres psql -U sentinel -d sentinel_db -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE TABLE security_logs (
+            timestamp TIMESTAMP, ip TEXT, "user" TEXT, threat_type TEXT, mitre_id TEXT, reason TEXT
+          );
+          INSERT INTO security_logs (timestamp, "user", threat_type)
+          VALUES ('2024-01-01 00:00:00', 'legacy-user', 'Normal');
+          SQL
+
       - name: Build and start services
         run: |
           docker compose config --quiet
@@ -22,15 +34,20 @@ jobs:
         run: |
           curl --fail --silent --show-error http://127.0.0.1:8000/ \
             | python3 -c 'import json, sys; assert json.load(sys.stdin)["status"] == "ok"'
-          curl --fail --silent --show-error http://127.0.0.1:8000/stats \
-            | python3 -c 'import json, sys; assert json.load(sys.stdin) == []'
+          for endpoint in stats alarms; do
+            test "$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:8000/$endpoint")" = 401
+            test "$(curl --silent --output /dev/null --write-out '%{http_code}' -H 'X-API-Key: incorrect' "http://127.0.0.1:8000/$endpoint")" = 401
+          done
+          docker compose run --rm init-db
+          test "$(docker compose exec -T postgres psql -U sentinel -d sentinel_db -Atc "SELECT count(*) FROM security_logs WHERE id IS NOT NULL")" = 1
+          test "$(docker compose exec -T postgres psql -U sentinel -d sentinel_db -Atc "SELECT count(*) FROM pg_indexes WHERE tablename = 'security_logs'")" = 3
           docker compose exec -T postgres psql -U sentinel -d sentinel_db -v ON_ERROR_STOP=1 <<'SQL'
           INSERT INTO security_logs (timestamp, ip, "user", threat_type, mitre_id, reason)
           VALUES ('2025-01-01 00:00:00', '192.0.2.1', 'smoke-test', 'Test alarm', NULL, 'test record');
           SQL
-          curl --fail --silent --show-error http://127.0.0.1:8000/stats \
-            | python3 -c 'import json, sys; assert json.load(sys.stdin) == [{"threat_type": "Test alarm", "count": 1}]'
-          curl --fail --silent --show-error 'http://127.0.0.1:8000/alarms?limit=1' \
+          curl --fail --silent --show-error -H "X-API-Key: $SENTINEL_API_KEY" http://127.0.0.1:8000/stats \
+            | python3 -c 'import json, sys; assert {row["threat_type"]: row["count"] for row in json.load(sys.stdin)} == {"Normal": 1, "Test alarm": 1}'
+          curl --fail --silent --show-error -H "X-API-Key: $SENTINEL_API_KEY" 'http://127.0.0.1:8000/alarms?limit=1' \
             | python3 -c 'import json, sys; row, = json.load(sys.stdin); assert row["kullanici"] == "smoke-test" and row["threat_type"] == "Test alarm"'
 
       - name: Show logs on failure

@@ -75,6 +75,10 @@ docker compose up --build --wait
 curl --fail http://localhost:8000/stats
 ```
 
+İsteğe bağlı olarak `.env` içinde `SENTINEL_API_KEY` ayarla. Bu durumda `/stats` ve `/alarms` isteklerine `X-API-Key` başlığı ekle. Anahtar boşken API yerel geliştirme için bu iki ucu kimlik doğrulamasız sunar. Sağlık ucu anahtar gerektirmez.
+
+Mevcut kurulumlarda şemayı yeniden uygulamak için `docker compose run --rm init-db` çalıştır. Geçiş mevcut kayıtları korur ve ilk çalıştırmada kimlik ile indeksleri ekler.
+
 Compose, API başlamadan önce `security_logs` tablosunu oluşturur. Başlangıçta API'deki `/stats` ve `/alarms` boş liste döndürür. Paneldeki örnek CSV, API veritabanından bağımsızdır. API'yi doğrudan çalıştırmak için erişilebilir bir PostgreSQL veritabanı, hazırlanmış tablo ve `DATABASE_URL` veya PostgreSQL ortam ayarları gerekir.
 
 Mevcut PostgreSQL biriminde parola ilk kurulumdan kalır. Yeni bir parolaya geçiyorsan mevcut veritabanında kullanıcı parolasını da değiştir.
